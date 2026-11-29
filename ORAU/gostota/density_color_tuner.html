@@ -1,0 +1,351 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Population density - class break tuner</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css" />
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/3.9.1/chart.min.js"></script>
+<style>
+  * { box-sizing: border-box; }
+  body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; margin: 0; background: #f5f5f5; }
+  .header { background: #333; color: #fff; padding: 12px 18px; display: flex; align-items: baseline; gap: 14px; }
+  .header h2 { margin: 0; font-size: 17px; font-weight: 600; }
+  .header span { font-size: 12px; color: #bbb; }
+  .main { display: grid; grid-template-columns: 1fr 360px; height: calc(100vh - 47px); }
+  #map { width: 100%; height: 100%; }
+  .panel { background: #fff; overflow-y: auto; border-left: 1px solid #ddd; }
+  .section { padding: 12px 15px; border-bottom: 1px solid #eee; }
+  .section h3 { margin: 0 0 10px; font-size: 11px; color: #666; font-weight: 600;
+                text-transform: uppercase; letter-spacing: .5px; }
+
+  .presets { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+  .presets button { flex: 1 1 44%; font: inherit; font-size: 11px; padding: 5px 0; cursor: pointer;
+                    background: #fff; border: 1px solid #ccc; border-radius: 3px; color: #333; }
+  .presets button:hover { background: #f0f0f0; border-color: #999; }
+  .presets button:focus-visible { outline: 2px solid #4a90e2; outline-offset: 1px; }
+
+  .class-row { margin-bottom: 13px; }
+  .class-head { display: flex; align-items: center; gap: 8px; margin-bottom: 5px; }
+  .swatch { width: 14px; height: 14px; border-radius: 3px; border: 1px solid rgba(0,0,0,.25); flex: none; }
+  .class-label { font-size: 12px; font-weight: 600; color: #333; flex: 1; }
+  .class-count { font-size: 11px; color: #777; font-variant-numeric: tabular-nums; }
+
+  .slider-line { display: flex; align-items: center; gap: 8px; }
+  input[type="range"] { flex: 1; height: 8px; border-radius: 4px; outline: none;
+                        -webkit-appearance: none; appearance: none; cursor: pointer; }
+  input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; appearance: none;
+    width: 15px; height: 15px; border-radius: 50%; background: #fff; border: 2px solid #333;
+    cursor: pointer; box-shadow: 0 1px 2px rgba(0,0,0,.3); }
+  input[type="range"]::-moz-range-thumb { width: 15px; height: 15px; border-radius: 50%;
+    background: #fff; border: 2px solid #333; cursor: pointer; }
+  input[type="range"]:focus-visible { box-shadow: 0 0 0 2px #4a90e2; }
+  .num { width: 58px; font: inherit; font-size: 12px; text-align: center; padding: 3px 2px;
+         border: 1px solid #ccc; border-radius: 3px; }
+  .num:focus { outline: none; border-color: #4a90e2; }
+
+  .excluded-row { display: flex; align-items: center; gap: 8px; font-size: 12px; color: #555; }
+  .stats { font-size: 11px; color: #666; line-height: 1.7; }
+  .stats b { color: #333; font-weight: 600; }
+  .chart-head { display: flex; align-items: center; justify-content: space-between; }
+  .chart-head label { font-size: 11px; color: #666; font-weight: 400; text-transform: none;
+                      letter-spacing: 0; display: flex; align-items: center; gap: 4px; cursor: pointer; }
+  .chart-box { height: 190px; position: relative; }
+  .out { width: 100%; font-family: Consolas, monospace; font-size: 10.5px; line-height: 1.45;
+         border: 1px solid #ddd; border-radius: 3px; padding: 7px; resize: vertical;
+         background: #fafafa; color: #333; }
+  .hint { font-size: 10.5px; color: #999; margin-top: 6px; }
+</style>
+</head>
+<body>
+  <div class="header">
+    <h2>Population density - class break tuner</h2>
+    <span id="hdrCount"></span>
+  </div>
+  <div class="main">
+    <div id="map"></div>
+    <div class="panel">
+      <div class="section">
+        <h3>Class breaks (people per 100 m cell)</h3>
+        <div class="presets">
+          <button type="button" data-preset="file">File defaults</button>
+          <button type="button" data-preset="quantile">Quantiles</button>
+          <button type="button" data-preset="equal">Equal interval</button>
+          <button type="button" data-preset="geometric">Geometric</button>
+        </div>
+        <div class="hint" id="presetNote" style="margin:-6px 0 12px"></div>
+        <div id="classes"></div>
+        <div class="excluded-row">
+          <span class="swatch" style="background:#9e9e9e"></span>
+          <span style="flex:1">Collective accommodation</span>
+          <span class="class-count" id="exclCount"></span>
+        </div>
+      </div>
+
+      <div class="section">
+        <div class="chart-head">
+          <h3>Distribution</h3>
+          <label><input type="checkbox" id="logY" checked> log scale</label>
+        </div>
+        <div class="chart-box"><canvas id="chart"></canvas></div>
+        <div class="stats" id="stats"></div>
+      </div>
+
+      <div class="section">
+        <h3>Thresholds for the grid tool</h3>
+        <textarea class="out" id="out" rows="5" readonly></textarea>
+        <div class="hint">Replace the two <code>density*</code> lines in <code>window.ageLayersConfig</code>.</div>
+      </div>
+    </div>
+  </div>
+
+<script src="lj_population_density.js"></script>
+<script>
+const COLORS   = ['#FFFFCC', '#FED976', '#FC4E2A', '#E31A1C', '#BD0026', '#800026'];
+const EXCL_COL = '#9e9e9e';
+const DEFAULTS = [10, 30, 80, 140, 350];   // matches densityThresholds in the grid tool
+const NB       = DEFAULTS.length;          // 5 breaks, 6 classes
+
+let map, gridLayer, chart;
+let breaks = DEFAULTS.slice();
+let values = [];                 // sorted counts, collective cells excluded
+let total = 0, excluded = 0, sliderMax = 600, pending = null;
+
+const isCollective = id => typeof LJ_COLLECTIVE_CELLS !== 'undefined'
+  && LJ_COLLECTIVE_CELLS.indexOf(id) !== -1;
+
+// Collective accommodation is a different kind of place, not a dense household
+// block, so it stays out of the distribution and gets its own colour.
+const valueOf = f => {
+  const p = f.properties;
+  if (isCollective(p.id || p.ime_celice)) return null;
+  return typeof p.pop === 'number' ? p.pop : null;
+};
+
+const classOf = v => {
+  if (v === null) return -1;
+  for (let i = 0; i < NB; i++) if (v <= breaks[i]) return i;
+  return NB;
+};
+
+const quantile = p => {
+  if (!values.length) return 0;
+  const i = (values.length - 1) * p;
+  const lo = Math.floor(i), hi = Math.ceil(i);
+  return values[lo] + (values[hi] - values[lo]) * (i - lo);
+};
+
+const upperBound = x => {
+  let lo = 0, hi = values.length;
+  while (lo < hi) { const m = (lo + hi) >> 1; values[m] <= x ? lo = m + 1 : hi = m; }
+  return lo;
+};
+
+// population living in cells with count <= x, for the "% of people" column
+let cumPop = [];
+const popUpTo = x => cumPop[upperBound(x)];
+
+function init() {
+  LJ_POPULATION_DENSITY.features.forEach(f => {
+    const v = valueOf(f); v === null ? excluded++ : values.push(v);
+  });
+  values.sort((a, b) => a - b);
+  cumPop = [0];
+  values.forEach((v, i) => cumPop.push(cumPop[i] + v));
+  total = cumPop[values.length];
+
+  sliderMax = Math.max(50, Math.ceil(quantile(0.999) / 50) * 50);
+  document.getElementById('hdrCount').textContent =
+    `${values.length} cells, ${total.toLocaleString()} residents`;
+
+  // Equal interval and geometric are scaled to p99, not the maximum: anchoring on
+  // the true max puts ~95% of cells in one class. The top class is open-ended in
+  // every preset, so it is always wider than the rest.
+  document.getElementById('presetNote').innerHTML =
+    `Equal interval and geometric are scaled to the 99th percentile ` +
+    `(${Math.round(quantile(0.99))}), not the maximum (${values[values.length - 1]}). ` +
+    `Quantiles uses the data directly. In all of them the top class is open-ended, ` +
+    `so it spans a wider range than the others.`;
+
+  map = L.map('map').setView([46.05, 14.51], 11);
+  // Same keyed CartoDB basemap as GRID_OD-routes-LJ_BCN.html
+  L.tileLayer('https://basemaps.cartocdn.com/rastertiles/light_nolabels/{z}/{x}/{y}.png?key=cb1_2che_1_9a517cca90f919632c8a6a8c',
+    { attribution: '&copy; CartoDB', maxZoom: 20 }).addTo(map);
+
+  gridLayer = L.geoJSON(LJ_POPULATION_DENSITY, {
+    style: styleFor,
+    onEachFeature: (f, layer) => {
+      const p = f.properties;
+      layer.bindPopup(`<div style="font-size:12px"><strong>${p.id}</strong><br>` +
+        `Population: ${p.pop}<br>Males: ${p.m} | Females: ${p.f}` +
+        (isCollective(p.id) ? '<br><em>Collective accommodation</em>' : '') + '</div>');
+    }
+  }).addTo(map);
+
+  buildControls();
+  buildChart();
+  document.getElementById('logY').addEventListener('change', e => {
+    chart.options.scales.y.type = e.target.checked ? 'logarithmic' : 'linear';
+    chart.update('none');
+  });
+  refresh();
+}
+
+function styleFor(f) {
+  const c = classOf(valueOf(f));
+  if (c < 0) return { fillColor: EXCL_COL, weight: 1, opacity: 1,
+                      color: '#616161', dashArray: '3,2', fillOpacity: 0.6 };
+  return { fillColor: COLORS[c], fillOpacity: 0.75, weight: 0.3, opacity: 0.9, color: '#ccc' };
+}
+
+function buildControls() {
+  const host = document.getElementById('classes');
+  host.innerHTML = '';
+  for (let i = 0; i <= NB; i++) {
+    const row = document.createElement('div');
+    row.className = 'class-row';
+    row.innerHTML =
+      `<div class="class-head">
+         <span class="swatch" style="background:${COLORS[i]}"></span>
+         <span class="class-label" id="lab-${i}"></span>
+         <span class="class-count" id="cnt-${i}"></span>
+       </div>` +
+      (i < NB ? `<div class="slider-line">
+         <input type="range" id="rng-${i}" min="0" max="${sliderMax}" step="1">
+         <input type="number" class="num" id="num-${i}" min="0" max="${values[values.length - 1]}" step="1">
+       </div>` : '');
+    host.appendChild(row);
+  }
+  for (let i = 0; i < NB; i++) {
+    const rng = document.getElementById(`rng-${i}`);
+    const num = document.getElementById(`num-${i}`);
+    rng.addEventListener('input', () => setBreak(i, parseInt(rng.value, 10)));
+    num.addEventListener('change', () => setBreak(i, parseInt(num.value, 10)));
+  }
+  document.querySelectorAll('.presets button').forEach(b =>
+    b.addEventListener('click', () => applyPreset(b.dataset.preset)));
+}
+
+// Breaks stay strictly increasing; neighbours are pushed rather than the drag blocked.
+function setBreak(i, v) {
+  const hi = values[values.length - 1];
+  if (!isFinite(v)) v = breaks[i];
+  breaks[i] = Math.max(i, Math.min(hi - (NB - 1 - i), Math.round(v)));
+  for (let j = i - 1; j >= 0; j--) breaks[j] = Math.min(breaks[j], breaks[j + 1] - 1);
+  for (let j = i + 1; j < NB; j++) breaks[j] = Math.max(breaks[j], breaks[j - 1] + 1);
+  refresh();
+}
+
+function applyPreset(kind) {
+  if (kind === 'file') breaks = DEFAULTS.slice();
+  else if (kind === 'quantile')
+    breaks = [1, 2, 3, 4, 5].map(k => Math.round(quantile(k / 6)));
+  else if (kind === 'equal') {
+    const hi = quantile(0.99);
+    breaks = [1, 2, 3, 4, 5].map(k => Math.round(hi * k / 6));
+  } else {
+    // Counts are strongly right-skewed, so log-spaced breaks usually read better
+    // than equal intervals: they give the sparse cells room at the bottom.
+    const lo = Math.max(1, quantile(0.05)), hi = quantile(0.99);
+    breaks = [1, 2, 3, 4, 5].map(k =>
+      Math.round(lo * Math.pow(hi / lo, k / 6)));
+  }
+  for (let j = 1; j < NB; j++) breaks[j] = Math.max(breaks[j], breaks[j - 1] + 1);
+  refresh();
+}
+
+function refresh() {
+  const n = values.length;
+
+  for (let i = 0; i <= NB; i++) {
+    const from = i === 0 ? 0 : breaks[i - 1] + 1;
+    document.getElementById(`lab-${i}`).textContent =
+      i === NB ? `${breaks[NB - 1] + 1}+ people`
+               : (from === breaks[i] ? `${from}` : `${from} - ${breaks[i]}`) + ' people';
+
+    const cells = (i === NB ? n : upperBound(breaks[i])) - (i === 0 ? 0 : upperBound(breaks[i - 1]));
+    const pop = (i === NB ? total : popUpTo(breaks[i])) - (i === 0 ? 0 : popUpTo(breaks[i - 1]));
+    document.getElementById(`cnt-${i}`).textContent =
+      `${cells} cells (${(cells / n * 100).toFixed(1)}%) &middot; ${(pop / total * 100).toFixed(1)}% of people`
+        .replace('&middot;', '·');
+
+    if (i < NB) {
+      const rng = document.getElementById(`rng-${i}`);
+      rng.value = Math.min(breaks[i], sliderMax);
+      document.getElementById(`num-${i}`).value = breaks[i];
+      const a = Math.min(from, sliderMax) / sliderMax * 100;
+      const b = Math.min(breaks[i], sliderMax) / sliderMax * 100;
+      rng.style.background =
+        `linear-gradient(to right,#ddd 0 ${a}%,${COLORS[i]} ${a}% ${b}%,#ddd ${b}% 100%)`;
+    }
+  }
+
+  document.getElementById('exclCount').textContent = `${excluded} cells`;
+
+  document.getElementById('stats').innerHTML =
+    `Min <b>${values[0]}</b> &middot; median <b>${quantile(0.5)}</b> ` +
+    `&middot; mean <b>${(total / n).toFixed(1)}</b> &middot; max <b>${values[n - 1]}</b><br>` +
+    `p25 ${Math.round(quantile(0.25))} &middot; p75 ${Math.round(quantile(0.75))} ` +
+    `&middot; p90 ${Math.round(quantile(0.9))} &middot; p99 ${Math.round(quantile(0.99))} ` +
+    `&middot; empty cells ${upperBound(0)}`;
+
+  document.getElementById('out').value =
+    '// paste into window.ageLayersConfig in GRID_OD-routes-LJ_BCN.html\n' +
+    'densityThresholds: [' + breaks.join(', ') + '],\n' +
+    "densityColors: ['" + COLORS.join("', '") + "'],";
+
+  recolorChart();
+
+  if (pending) cancelAnimationFrame(pending);
+  pending = requestAnimationFrame(() => { pending = null; gridLayer.setStyle(styleFor); });
+}
+
+let binStep = 5, binEdges = [];
+function buildChart() {
+  binStep = Math.max(1, Math.round(sliderMax / 120));
+  const bins = Math.ceil(sliderMax / binStep) + 1;
+  const counts = new Array(bins).fill(0);
+  binEdges = Array.from({ length: bins }, (_, i) => i * binStep);
+  values.forEach(v => counts[Math.min(Math.floor(v / binStep), bins - 1)]++);
+
+  chart = new Chart(document.getElementById('chart'), {
+    type: 'bar',
+    data: {
+      labels: binEdges.map((e, i) => i === bins - 1 ? `${e}+` : `${e}`),
+      datasets: [{ data: counts, borderWidth: 0, barPercentage: 1, categoryPercentage: 1 }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false, animation: false,
+      plugins: {
+        legend: { display: false },
+        tooltip: { callbacks: {
+          title: c => {
+            const e = binEdges[c[0].dataIndex];
+            return c[0].dataIndex === binEdges.length - 1 ? `${e}+ people` : `${e}-${e + binStep - 1} people`;
+          },
+          label: c => `${c.parsed.y} cells` } }
+      },
+      scales: {
+        x: { title: { display: true, text: 'People per 100 m cell',
+                      font: { size: 10 }, color: '#666' },
+             ticks: { font: { size: 9 }, maxRotation: 0, autoSkip: true, maxTicksLimit: 10 },
+             grid: { display: false } },
+        y: { type: 'logarithmic', title: { display: true, text: 'Cells', font: { size: 10 } },
+             ticks: { font: { size: 9 } } }
+      }
+    }
+  });
+}
+
+function recolorChart() {
+  if (!chart) return;
+  chart.data.datasets[0].backgroundColor =
+    binEdges.map(e => COLORS[Math.max(0, classOf(e))]);
+  chart.update('none');
+}
+
+window.addEventListener('load', init);
+</script>
+</body>
+</html>
