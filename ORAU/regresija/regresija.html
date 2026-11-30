@@ -71,9 +71,9 @@ const rnd=(s=>()=>{s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(
 const gauss=()=>{let u=0;while(!u)u=rnd();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*rnd())};
 const V={P:{n:'površina',u:'m²',min:30,max:120,st:1,d:0},D:{n:'razdalja do središča',u:'km',min:0.5,max:10,st:0.1,d:1},
 L:{n:'leto gradnje',off:1900,u:'',min:1900,max:2020,st:1,d:0},N:{n:'nadstropje',u:'',min:0,max:8,st:1,d:0},
-B:{n:'balkon',u:'0/1',min:0,max:1,st:1,d:0},G:{n:'parkirno mesto',u:'0/1',min:0,max:1,st:1,d:0},H:{n:'hišna številka',u:'',min:1,max:120,st:1,d:0}};
+B:{n:'balkon',u:'0/1',min:0,max:1,st:1,d:0},G:{n:'parkirno mesto',u:'0/1',min:0,max:1,st:1,d:0},H:{n:'zadnja števka tel. št. prodajalca',u:'',min:0,max:9,st:1,d:0}};
 const n=60,rows=[];
-for(let i=0;i<n;i++){const r={P:Math.round(30+rnd()*90),D:Math.round(5+rnd()*95)/10,L:Math.round(1900+rnd()*120),N:Math.floor(rnd()*9),B:rnd()<.6?1:0,G:rnd()<.4?1:0,H:1+Math.floor(rnd()*120)};
+for(let i=0;i<n;i++){const r={P:Math.round(30+rnd()*90),D:Math.round(5+rnd()*95)/10,L:Math.round(1900+rnd()*120),N:Math.floor(rnd()*9),B:rnd()<.6?1:0,G:rnd()<.4?1:0,H:Math.floor(rnd()*10)};
 r.y=30+2.6*r.P-9*r.D+0.6*(r.L-1960)+2*r.N+12*r.B+15*r.G+gauss()*18;rows.push(r)}
 const mean=k=>rows.reduce((a,r)=>a+r[k],0)/n, M={};for(const k of Object.keys(V).concat('y'))M[k]=mean(k);
 const ymin=Math.min(...rows.map(r=>r.y)),ymax=Math.max(...rows.map(r=>r.y));
@@ -83,7 +83,7 @@ function ols(keys){const p=keys.length+1,A=Array.from({length:p},()=>Array(p+1).
  for(let c=0;c<p;c++){let m=c;for(let q=c+1;q<p;q++)if(Math.abs(A[q][c])>Math.abs(A[m][c]))m=q;[A[c],A[m]]=[A[m],A[c]];
   for(let q=0;q<p;q++)if(q!==c){const f=A[q][c]/A[c][c];for(let j=c;j<=p;j++)A[q][j]-=f*A[c][j]}}
  const s=A.map((a,i)=>a[p]/a[i]);return{c:s[0],b:s.slice(1)}} // c = height at the mean point
-const S={t:1,yaw:0.95,pitch:0.55,x:{P:70,D:3,L:1975,N:2,B:1,G:0,H:40},more:['P','D','L','N','B'],col:'B',man:{1:null,2:null}};
+const S={t:1,yaw:0.95,pitch:0.55,x:{P:70,D:3,L:1975,N:2,B:1,G:0,H:5},more:['P','D','L','N','B'],col:'B',man:{1:null,2:null}};
 const keysOf=t=>t==1?['P']:t==2?['P','D']:t==3?['P','D','L']:Object.keys(V).filter(k=>S.more.includes(k));
 const resetMan=t=>{const o=ols(keysOf(t));S.man[t]={c:o.c,b:o.b.slice()}};resetMan(1);resetMan(2);
 const model=()=>S.t<3?S.man[S.t]:ols(keysOf(S.t));
@@ -95,7 +95,7 @@ const SST=rows.reduce((a,r)=>a+(r.y-M.y)**2,0);
 const TXT={1:'<b>Ena</b> neodvisna spremenljivka: model je <b>premica</b>. Premikaj naklon in višino premice in opazuj vsoto kvadratov ostankov (rdeče črtice). Metoda najmanjših kvadratov (angl. <i>ordinary least squares</i>, OLS) poišče premico, pri kateri je ta vsota najmanjša.',
 2:'<b>Dve</b> neodvisni spremenljivki: model je <b>ravnina</b> v prostoru. Vsak naklon pove, za koliko se cena spremeni, če se ta spremenljivka poveča za eno enoto, druga pa ostane enaka. Točke nad ravnino so rdeče, pod njo modre.',
 3:'<b>Tri</b> neodvisne spremenljivke: model je hiperravnina v štirih razsežnostih, ki je ne moremo narisati. Tretjo spremenljivko (leto gradnje) zato nastavljamo z drsnikom: ravnina se dviga in spušča, nakloni ostanejo enaki. Izrazite so točke stanovanj, zgrajenih blizu izbranega leta.',
-4:'<b>Več</b> neodvisnih spremenljivk: hiperravnine ne moremo narisati, zato model preverimo z grafom <b>napovedano proti dejanskemu</b>. Bliže ko so točke diagonali, boljši je model. Hišna številka s ceno nima zveze, R² pa se vseeno malo dvigne: zato pri več spremenljivkah beremo prilagojeni R².'};
+4:'<b>Več</b> neodvisnih spremenljivk: hiperravnine ne moremo narisati, zato model preverimo z grafom <b>napovedano proti dejanskemu</b>. Bliže ko so točke diagonali, boljši je model. Zadnja števka telefonske številke prodajalca s ceno nima zveze, R² pa se vseeno malo dvigne: zato pri več spremenljivkah beremo prilagojeni R².'};
 const side=document.getElementById('side'),cv=document.getElementById('cv'),fig=document.getElementById('fig'),hint=document.getElementById('hint');
 const sl=(attr,k,lab,min,max,st,val,d)=>`<div class="row"><label for="${attr}${k}">${lab}</label><input type="range" id="${attr}${k}" data-${attr}="${k}" min="${min}" max="${max}" step="${st}" value="${val}"><output id="o${attr}${k}">${fmt(+val,d)}</output></div>`;
 function build(){const t=S.t,keys=keysOf(t);let h=`<div class="box"><p class="desc">${TXT[t]}</p></div>`;
