@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="sl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Regresija: od premice do hiperravnine</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Lato:wght@400;700;900&display=swap" rel="stylesheet">
+<style>
+/* VOICE: calm teaching aid, same register as the course slides
+   IDEA: a lab worksheet where the model is pulled through the points by hand
+   PICTURE: the live plot: line, plane, plane cut by a slider, predicted vs actual
+   COLOUR and TYPE: deck palette, navy ink, mint (section 2) as the model, coral residuals; Lato
+   LAYOUT: tabs on top, plot left, controls right; stacks below 860px */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#12202a);--panel:light-dark(#eeeff0,#1a2b37);--ink:light-dark(#1f3a4d,#e4edf2);--mut:light-dark(#5f5e5a,#9db0bb);--mint:#0e8f88;--mintt:light-dark(#d6f1ee,#14403f);--coral:#c8553d;--line:light-dark(#d9dcde,#2c4150)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Lato,system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(20px,3vw,40px) max(4vw,16px)}
+header{border-left:10px solid var(--mint);background:var(--panel)}
+h1{font-size:clamp(28px,4vw,42px);line-height:1.05;margin:0 0 8px;text-wrap:balance;font-weight:900}
+header p{margin:0;max-width:70ch;color:var(--mut)}
+.tabs{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:18px}
+.tabs button{font:700 16px Lato,sans-serif;min-height:44px;padding:0 18px;border-radius:22px;border:1.5px solid var(--line);background:transparent;color:var(--ink);cursor:pointer}
+.tabs button[aria-selected=true]{background:var(--mint);border-color:var(--mint);color:#fff}
+.tabs button:focus-visible,input:focus-visible,.ols:focus-visible{outline:3px solid var(--coral);outline-offset:2px}
+.main{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);gap:clamp(16px,2.5vw,32px);align-items:start;max-width:1240px}
+.fig{position:relative;min-height:480px;background:var(--bg);border:1px solid var(--line);border-radius:10px}
+.fig>canvas{position:absolute;inset:0;width:100%;height:100%}
+.hint{position:absolute;right:12px;bottom:8px;font-size:13px;color:var(--mut);pointer-events:none}
+.side{display:grid;gap:14px}
+.box{background:var(--panel);border-radius:10px;padding:14px 16px}
+.box h2{font-size:13px;font-weight:700;margin:0 0 8px;color:var(--mut)}
+.desc{margin:0}
+.eq{font-size:17px;line-height:1.5}
+.eq b{color:var(--mint)}
+.row{display:grid;grid-template-columns:9.5em minmax(0,1fr) 4.2em;align-items:center;gap:8px;min-height:40px}
+.row label{font-size:15px;line-height:1.2}
+.row output{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap;font-weight:700}
+input[type=range]{width:100%;accent-color:var(--mint);height:28px}
+.ols{font:700 15px Lato,sans-serif;min-height:44px;padding:0 16px;border-radius:8px;border:0;background:var(--ink);color:var(--bg);cursor:pointer;margin-top:6px}
+.meter{height:10px;background:var(--line);border-radius:5px;overflow:hidden;margin:4px 0 2px}
+.meter i{display:block;height:100%;background:var(--coral)}
+.meter.g i{background:var(--mint)}
+.stat{display:flex;justify-content:space-between;gap:8px;font-size:15px}
+.stat b{font-variant-numeric:tabular-nums;white-space:nowrap}
+.big{font-size:clamp(30px,3.5vw,40px);font-weight:900;line-height:1.05;color:var(--mint);white-space:nowrap}
+.chk{display:flex;flex-wrap:wrap;gap:6px 14px}
+.chk label{display:flex;align-items:center;gap:6px;min-height:36px;font-size:15px;cursor:pointer}
+.chk input{width:20px;height:20px;accent-color:var(--mint)}
+.note{font-size:13px;color:var(--mut);margin:14px 0 0}
+@media(max-width:860px){.main{grid-template-columns:minmax(0,1fr)}.fig{min-height:400px}}
+@media(max-width:420px){.row{grid-template-columns:7.5em minmax(0,1fr) 3.8em}}
+</style></head><body>
+<header class="band"><h1>Regresija: od premice do hiperravnine</h1>
+<p>Cena stanovanja (v tisoč €) glede na eno, dve, tri ali več lastnosti. Z vsako dodatno neodvisno spremenljivko model dobi eno razsežnost več.</p></header>
+<main class="band">
+<div class="tabs" role="tablist">
+<button role="tab" data-t="1" aria-selected="true">1 spremenljivka: premica</button>
+<button role="tab" data-t="2" aria-selected="false">2: ravnina</button>
+<button role="tab" data-t="3" aria-selected="false">3: ravnina z drsnikom</button>
+<button role="tab" data-t="4" aria-selected="false">več: hiperravnina</button>
+</div>
+<div class="main">
+<div class="fig" id="fig"><canvas id="cv"></canvas><span class="hint" id="hint"></span></div>
+<div class="side" id="side"></div>
+</div>
+<p class="note">Podatki so izmišljeni (60 stanovanj), pripravljeni za ponazoritev. Model je ocenjen z metodo najmanjših kvadratov (OLS).</p>
+</main>
+<script>
+{
+const rnd=(s=>()=>{s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296})(11);
+const gauss=()=>{let u=0;while(!u)u=rnd();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*rnd())};
+const V={P:{n:'površina',u:'m²',min:30,max:120,st:1,d:0},D:{n:'razdalja do središča',u:'km',min:0.5,max:10,st:0.1,d:1},
+L:{n:'leto gradnje',off:1900,u:'',min:1900,max:2020,st:1,d:0},N:{n:'nadstropje',u:'',min:0,max:8,st:1,d:0},
+B:{n:'balkon',u:'0/1',min:0,max:1,st:1,d:0},G:{n:'parkirno mesto',u:'0/1',min:0,max:1,st:1,d:0},H:{n:'hišna številka',u:'',min:1,max:120,st:1,d:0}};
+const n=60,rows=[];
+for(let i=0;i<n;i++){const r={P:Math.round(30+rnd()*90),D:Math.round(5+rnd()*95)/10,L:Math.round(1900+rnd()*120),N:Math.floor(rnd()*9),B:rnd()<.6?1:0,G:rnd()<.4?1:0,H:1+Math.floor(rnd()*120)};
+r.y=30+2.6*r.P-9*r.D+0.6*(r.L-1960)+2*r.N+12*r.B+15*r.G+gauss()*18;rows.push(r)}
+const mean=k=>rows.reduce((a,r)=>a+r[k],0)/n, M={};for(const k of Object.keys(V).concat('y'))M[k]=mean(k);
+const ymin=Math.min(...rows.map(r=>r.y)),ymax=Math.max(...rows.map(r=>r.y));
+const YR=[Math.max(0,Math.floor((ymin-30)/50)*50),Math.ceil((ymax+30)/50)*50];
+function ols(keys){const p=keys.length+1,A=Array.from({length:p},()=>Array(p+1).fill(0));
+ for(const r of rows){const x=[1,...keys.map(k=>r[k]-M[k])];for(let i=0;i<p;i++){for(let j=0;j<p;j++)A[i][j]+=x[i]*x[j];A[i][p]+=x[i]*r.y}}
+ for(let c=0;c<p;c++){let m=c;for(let q=c+1;q<p;q++)if(Math.abs(A[q][c])>Math.abs(A[m][c]))m=q;[A[c],A[m]]=[A[m],A[c]];
+  for(let q=0;q<p;q++)if(q!==c){const f=A[q][c]/A[c][c];for(let j=c;j<=p;j++)A[q][j]-=f*A[c][j]}}
+ const s=A.map((a,i)=>a[p]/a[i]);return{c:s[0],b:s.slice(1)}} // c = height at the mean point
+const S={t:1,yaw:0.95,pitch:0.55,x:{P:70,D:3,L:1975,N:2,B:1,G:0,H:40},more:['P','D','L','N','B'],man:{1:null,2:null}};
+const keysOf=t=>t==1?['P']:t==2?['P','D']:t==3?['P','D','L']:Object.keys(V).filter(k=>S.more.includes(k));
+const resetMan=t=>{const o=ols(keysOf(t));S.man[t]={c:o.c,b:o.b.slice()}};resetMan(1);resetMan(2);
+const model=()=>S.t<3?S.man[S.t]:ols(keysOf(S.t));
+const predict=(m,keys,r)=>m.c+keys.reduce((a,k,i)=>a+m.b[i]*(r[k]-M[k]),0);
+const b0=(m,keys)=>m.c-keys.reduce((a,k,i)=>a+m.b[i]*(M[k]-(V[k].off||0)),0);
+const fmt=(x,d=0)=>x.toLocaleString('sl-SI',{minimumFractionDigits:d,maximumFractionDigits:d});
+const sse=(m,keys)=>rows.reduce((a,r)=>a+(r.y-predict(m,keys,r))**2,0);
+const SST=rows.reduce((a,r)=>a+(r.y-M.y)**2,0);
+const TXT={1:'<b>Ena</b> neodvisna spremenljivka: model je <b>premica</b>. Premikaj naklon in višino premice in opazuj vsoto kvadratov ostankov (rdeče črtice). OLS poišče premico, pri kateri je ta vsota najmanjša.',
+2:'<b>Dve</b> neodvisni spremenljivki: model je <b>ravnina</b> v prostoru. Vsak naklon pove, za koliko se cena spremeni, če se ta spremenljivka poveča za eno enoto, druga pa ostane enaka. Točke nad ravnino so rdeče, pod njo modre.',
+3:'<b>Tri</b> neodvisne spremenljivke: model je hiperravnina v štirih razsežnostih, ki je ne moremo narisati. Tretjo spremenljivko (leto gradnje) zato nastavljamo z drsnikom: ravnina se dviga in spušča, nakloni ostanejo enaki. Izrazite so točke stanovanj, zgrajenih blizu izbranega leta.',
+4:'<b>Več</b> neodvisnih spremenljivk: hiperravnine ne moremo narisati, zato model preverimo z grafom <b>napovedano proti dejanskemu</b>. Bliže ko so točke diagonali, boljši je model. Hišna številka s ceno nima zveze, R² pa se vseeno malo dvigne: zato pri več spremenljivkah beremo prilagojeni R².'};
+const side=document.getElementById('side'),cv=document.getElementById('cv'),fig=document.getElementById('fig'),hint=document.getElementById('hint');
+const sl=(attr,k,lab,min,max,st,val,d)=>`<div class="row"><label for="${attr}${k}">${lab}</label><input type="range" id="${attr}${k}" data-${attr}="${k}" min="${min}" max="${max}" step="${st}" value="${val}"><output id="o${attr}${k}">${fmt(+val,d)}</output></div>`;
+function build(){const t=S.t,keys=keysOf(t);let h=`<div class="box"><p class="desc">${TXT[t]}</p></div>`;
+ if(t<3){const m=S.man[t];h+=`<div class="box"><h2>Nakloni modela (poskusi sam)</h2>`+
+  keys.map((k,i)=>sl('b',i,`naklon: ${V[k].n}`,k=='P'?0:-25,k=='P'?5:5,k=='P'?0.05:0.1,m.b[i].toFixed(2),2)).join('')+
+  sl('c','',`višina pri povprečju`,Math.round(M.y-90),Math.round(M.y+90),1,m.c.toFixed(0),0)+
+  `<div class="stat"><span>Vsota kvadratov ostankov</span><b id="sse"></b></div><div class="meter"><i id="ssem"></i></div><div class="stat" style="font-size:13px"><span>najmanjša možna (OLS)</span><b id="ssemin"></b></div>`+
+  `<button class="ols" id="olsb">Najboljše prileganje (OLS)</button></div>`}
+ if(t==4)h+=`<div class="box"><h2>Spremenljivke v modelu</h2><div class="chk">${Object.keys(V).map(k=>`<label><input type="checkbox" data-use="${k}" ${S.more.includes(k)?'checked':''}>${V[k].n}</label>`).join('')}</div></div>`;
+ h+=`<div class="box"><h2>Enačba modela</h2><div class="eq" id="eq"></div><div class="stat" style="margin-top:8px"><span>R² (delež pojasnjene razpršenosti)</span><b id="r2"></b></div><div class="meter g"><i id="r2m"></i></div>${t==4?'<div class="stat"><span>prilagojeni R²</span><b id="r2a"></b></div>':''}</div>`;
+ h+=`<div class="box"><h2>${t==3?'Izberi leto gradnje in napovej ceno':'Napovej ceno za novo stanovanje'}</h2>`+
+  (t==3?['L','P','D']:keys).map(k=>sl('x',k,V[k].n+(V[k].u&&V[k].u!='0/1'?` [${V[k].u}]`:''),V[k].min,V[k].max,V[k].st,S.x[k],V[k].d)).join('')+
+  `<div class="big" id="pred"></div></div>`;
+ side.innerHTML=h;
+ document.querySelectorAll('.tabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.t==t));
+ hint.textContent=t==2||t==3?'povleci graf, da ga zavrtiš':'';cv.style.touchAction=t==2||t==3?'none':'auto';refresh()}
+function refresh(){const t=S.t,keys=keysOf(t),m=model(),r2=1-sse(m,keys)/SST;
+ const term=(b,k)=>`${b<0?' − ':' + '}${fmt(Math.abs(b),2)}·${V[k].off?`(${V[k].n} − ${V[k].off})`:V[k].n}`;
+ document.getElementById('eq').innerHTML=`cena = <b>${fmt(b0(m,keys),1)}</b>`+keys.map((k,i)=>term(m.b[i],k)).join('');
+ document.getElementById('r2').textContent=fmt(Math.max(r2,0),2);document.getElementById('r2m').style.width=Math.max(r2,0)*100+'%';
+ if(t==4){const p=keys.length,a=1-(1-r2)*(n-1)/(n-p-1);document.getElementById('r2a').textContent=fmt(a,3);document.getElementById('r2').textContent=fmt(r2,3)}
+ if(t<3){const e=sse(m,keys),e0=sse(ols(keys),keys);document.getElementById('sse').textContent=fmt(e);document.getElementById('ssemin').textContent=fmt(e0);
+  document.getElementById('ssem').style.width=Math.min(100,e/SST*100)+'%'}
+ document.getElementById('pred').textContent=`≈ ${fmt(predict(m,keys,S.x))} tisoč €`;draw()}
+side.addEventListener('input',e=>{const d=e.target.dataset,t=S.t,v=+e.target.value;
+ if(d.b!==undefined)S.man[t].b[+d.b]=v;else if(d.c!==undefined)S.man[t].c=v;else if(d.x)S.x[d.x]=v;else return;
+ const o=document.getElementById('o'+e.target.id);if(o)o.textContent=fmt(v,d.b!==undefined?2:d.x?V[d.x].d:0);refresh()});
+side.addEventListener('change',e=>{const k=e.target.dataset.use;if(!k)return;S.more=e.target.checked?[...S.more,k]:S.more.filter(q=>q!==k);build()});
+side.addEventListener('click',e=>{if(e.target.id=='olsb'){resetMan(S.t);build()}});
+document.querySelector('.tabs').addEventListener('click',e=>{const t=e.target.closest('button');if(t){S.t=+t.dataset.t;build()}});
+const dark=()=>{const a=document.documentElement.dataset.theme;return a?a=='dark':matchMedia('(prefers-color-scheme: dark)').matches};
+let C;const pal=()=>C=dark()?{ink:'#e4edf2',mut:'#9db0bb',grid:'#2c4150',navy:'#7fa8c4',mint:'#2fb5ad',coral:'#e0725a',pt:'#12202a'}:{ink:'#1f3a4d',mut:'#5f5e5a',grid:'#e3e5e6',navy:'#1f3a4d',mint:'#0e8f88',coral:'#c8553d',pt:'#fff'};
+function draw(){pal();const W=fig.clientWidth,H=fig.clientHeight,dp=devicePixelRatio||1;cv.width=W*dp;cv.height=H*dp;const g=cv.getContext('2d');g.setTransform(dp,0,0,dp,0,0);g.clearRect(0,0,W,H);
+ g.font='13px Lato,sans-serif';g.lineCap='round';if(S.t==1)draw2D(g,W,H);else if(S.t==4)drawPA(g,W,H);else draw3D(g,W,H)}
+function axes2D(g,W,H,xr,xt,xl,yl,yt){const m={l:62,r:18,t:18,b:50},X=x=>m.l+(x-xr[0])/(xr[1]-xr[0])*(W-m.l-m.r),Y=y=>H-m.b-(y-YR[0])/(YR[1]-YR[0])*(H-m.t-m.b);
+ g.strokeStyle=C.grid;g.lineWidth=1;g.fillStyle=C.mut;g.textAlign='right';g.textBaseline='middle';
+ for(let y=YR[0];y<=YR[1];y+=yt){g.beginPath();g.moveTo(m.l,Y(y));g.lineTo(W-m.r,Y(y));g.stroke();g.fillText(fmt(y),m.l-8,Y(y))}
+ g.textAlign='center';g.textBaseline='top';for(const x of xt)g.fillText(fmt(x),X(x),H-m.b+6);
+ g.fillText(xl,(m.l+W-m.r)/2,H-m.b+26);g.save();g.translate(16,(m.t+H-m.b)/2);g.rotate(-Math.PI/2);g.textBaseline='middle';g.fillText(yl,0,0);g.restore();return{X,Y}}
+function dot(g,x,y,r,fill,a=1){g.globalAlpha=a;g.beginPath();g.arc(x,y,r,0,7);g.fillStyle=fill;g.fill();g.strokeStyle=C.pt;g.lineWidth=1.2;g.stroke();g.globalAlpha=1}
+function marker(g,x,y,label){g.beginPath();g.arc(x,y,8,0,7);g.strokeStyle=C.ink;g.lineWidth=2.5;g.stroke();g.font='700 14px Lato,sans-serif';g.fillStyle=C.ink;g.textAlign='left';g.textBaseline='bottom';g.strokeStyle=C.pt;g.lineWidth=4;g.lineJoin='round';g.strokeText(label,x+11,y-6);g.fillText(label,x+11,y-6);g.font='13px Lato,sans-serif'}
+function draw2D(g,W,H){const m=S.man[1],k=['P'],{X,Y}=axes2D(g,W,H,[25,125],[30,60,90,120],'površina [m²]','cena [tisoč €]',50);
+ g.lineWidth=1.5;for(const r of rows){const p=predict(m,k,r);g.strokeStyle=C.coral;g.globalAlpha=.6;g.beginPath();g.moveTo(X(r.P),Y(r.y));g.lineTo(X(r.P),Y(p));g.stroke()}g.globalAlpha=1;
+ g.strokeStyle=C.mint;g.lineWidth=3.5;g.beginPath();g.moveTo(X(25),Y(predict(m,k,{P:25})));g.lineTo(X(125),Y(predict(m,k,{P:125})));g.stroke();
+ for(const r of rows)dot(g,X(r.P),Y(r.y),4.5,C.navy);
+ const px=S.x.P,py=predict(m,k,S.x);g.setLineDash([4,4]);g.strokeStyle=C.ink;g.lineWidth=1.2;g.beginPath();g.moveTo(X(px),Y(YR[0]));g.lineTo(X(px),Y(py));g.stroke();g.setLineDash([]);marker(g,X(px),Y(py),'napoved')}
+function drawPA(g,W,H){const keys=keysOf(4),m=model(),{X,Y}=axes2D(g,W,H,YR,(()=>{const a=[];for(let v=YR[0];v<=YR[1];v+=100)a.push(v);return a})(),'dejanska cena [tisoč €]','napovedana cena [tisoč €]',50);
+ g.strokeStyle=C.mut;g.setLineDash([6,5]);g.lineWidth=1.5;g.beginPath();g.moveTo(X(YR[0]),Y(YR[0]));g.lineTo(X(YR[1]),Y(YR[1]));g.stroke();g.setLineDash([]);
+ g.fillStyle=C.mut;g.textAlign='right';g.textBaseline='bottom';g.fillText('popolna napoved',X(YR[1])-6,Y(YR[1])+22);
+ g.lineWidth=1.5;for(const r of rows){const p=predict(m,keys,r);g.strokeStyle=C.coral;g.globalAlpha=.5;g.beginPath();g.moveTo(X(r.y),Y(p));g.lineTo(X(r.y),Y(r.y));g.stroke()}g.globalAlpha=1;
+ for(const r of rows)dot(g,X(r.y),Y(predict(m,keys,r)),4.5,C.mint)}
+function draw3D(g,W,H){const t=S.t,keys=keysOf(t),m=model(),cyw=Math.cos(S.yaw),syw=Math.sin(S.yaw),cp=Math.cos(S.pitch),sp=Math.sin(S.pitch),wf=.85,sc=Math.min(W*(W<600?.25:.3),H*.4/(wf*cp+1.42*sp)),cx=W*.5,cy=H*.47;
+ const nu=P=>(P-30)/90*2-1,nv=D=>(D-.5)/9.5*2-1,nw=y=>(y-YR[0])/(YR[1]-YR[0])*2-1;
+ const pr=(u,v,w)=>{const X=u*cyw-v*syw,Z=u*syw+v*cyw;return{x:cx+sc*X,y:cy-sc*(wf*w*cp+Z*sp),d:Z*cp-w*sp}};
+ const f=(P,D)=>predict(m,keys,{P,D,L:S.x.L});const L=(a,b)=>{g.beginPath();g.moveTo(a.x,a.y);g.lineTo(b.x,b.y);g.stroke()};
+ g.strokeStyle=C.grid;g.lineWidth=1;for(let i=0;i<=4;i++){const s=-1+i/2;L(pr(s,-1,-1),pr(s,1,-1));L(pr(-1,s,-1),pr(1,s,-1))}
+ g.strokeStyle=C.mut;g.lineWidth=1.3;const ux=syw>0?1:-1,vx=cyw>0?1:-1;L(pr(-1,-vx,-1),pr(1,-vx,-1));L(pr(-ux,-1,-1),pr(-ux,1,-1));L(pr(-ux,vx,-1),pr(-ux,vx,1));
+ g.fillStyle=C.mut;g.textAlign='center';g.textBaseline='middle';
+ for(const P of [30,60,90,120]){const q=pr(nu(P),-vx*1.16,-1);g.fillText(P,q.x,q.y)}
+ for(const D of [1,4,7,10]){const q=pr(-ux*1.16,nv(D),-1);g.fillText(D,q.x,q.y)}
+ for(let y=YR[0]+100;y<=YR[1];y+=100){const q=pr(-ux*1.1,vx*1.1,nw(y));g.fillText(y,q.x,q.y)}
+ g.font='700 13px Lato,sans-serif';g.fillStyle=C.ink;let q=pr(0,-vx*1.42,-1);g.fillText('površina [m²]',q.x,q.y);q=pr(-ux*1.45,0,-1);g.fillText('razdalja [km]',q.x,q.y);q=pr(-ux,vx,1.16);g.fillText('cena [tisoč €]',q.x,q.y);g.font='13px Lato,sans-serif';
+ const items=[],N=10,mix=(a,b,s)=>`rgb(${[0,2,4].map(i=>Math.round(parseInt(a.substr(i+1,2),16)*(1-s)+parseInt(b.substr(i+1,2),16)*s)).join(',')})`;
+ for(let i=0;i<N;i++)for(let j=0;j<N;j++){const u0=-1+2*i/N,u1=u0+2/N,v0=-1+2*j/N,v1=v0+2/N,P=u=>30+(u+1)/2*90,D=v=>.5+(v+1)/2*9.5;
+  const c=[[u0,v0],[u1,v0],[u1,v1],[u0,v1]].map(([u,v])=>pr(u,v,nw(f(P(u),D(v)))));const wm=nw(f(P((u0+u1)/2),D((v0+v1)/2)));
+  items.push({d:c.reduce((a,p)=>a+p.d,0)/4,k:0,c,col:mix('#1f3a4d','#3ccfc4',Math.min(1,Math.max(0,(wm+1)/2)))})}
+ for(const r of rows){const yh=f(r.P,r.D),a=pr(nu(r.P),nv(r.D),nw(r.y)),b=pr(nu(r.P),nv(r.D),nw(yh));
+  const al=t==3?Math.max(.12,1-Math.abs(r.L-S.x.L)/30):1;items.push({d:a.d,k:1,a,b,up:r.y>yh,al})}
+ items.sort((p,q)=>q.d-p.d);
+ for(const it of items){if(!it.k){g.globalAlpha=.5;g.fillStyle=it.col;g.beginPath();it.c.forEach((p,i)=>i?g.lineTo(p.x,p.y):g.moveTo(p.x,p.y));g.closePath();g.fill();g.globalAlpha=.35;g.strokeStyle='#fff';g.lineWidth=.6;g.stroke();g.globalAlpha=1}
+  else{g.globalAlpha=it.al*.8;g.strokeStyle=C.mut;g.lineWidth=1.2;L(it.a,it.b);g.globalAlpha=1;dot(g,it.a.x,it.a.y,4.5,it.up?C.coral:C.navy,it.al)}}
+ const u=nu(S.x.P),v=nv(S.x.D),yp=f(S.x.P,S.x.D),top=pr(u,v,nw(yp));g.setLineDash([4,4]);g.strokeStyle=C.ink;g.lineWidth=1.2;L(pr(u,v,-1),top);g.setLineDash([]);marker(g,top.x,top.y,'napoved');
+ if(t==3){g.font='700 15px Lato,sans-serif';g.fillStyle=C.ink;g.textAlign='left';g.textBaseline='top';g.fillText(`ravnina za leto gradnje ${S.x.L}`,14,12);g.font='13px Lato,sans-serif'}}
+let drag=null;cv.addEventListener('pointerdown',e=>{if(S.t==2||S.t==3){drag={x:e.clientX,y:e.clientY};cv.setPointerCapture(e.pointerId)}});
+cv.addEventListener('pointermove',e=>{if(!drag)return;S.yaw+=(e.clientX-drag.x)*.01;S.pitch=Math.min(1.2,Math.max(.05,S.pitch+(e.clientY-drag.y)*.006));drag={x:e.clientX,y:e.clientY};draw()});
+cv.addEventListener('pointerup',()=>drag=null);cv.addEventListener('pointercancel',()=>drag=null);
+const ro=new ResizeObserver(draw);ro.observe(fig);const mo=new MutationObserver(draw);mo.observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change',draw);
+build();
+}
+</script></body></html>
