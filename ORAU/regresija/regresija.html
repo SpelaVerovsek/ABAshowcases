@@ -62,7 +62,7 @@ input[type=range]{width:100%;accent-color:var(--mint);height:28px}
 <div class="fig" id="fig"><canvas id="cv"></canvas><span class="hint" id="hint"></span></div>
 <div class="side" id="side"></div>
 </div>
-<p class="note">Podatki so izmišljeni (60 stanovanj), pripravljeni za ponazoritev. Model je ocenjen z metodo najmanjših kvadratov (OLS).</p>
+<p class="note">Podatki so izmišljeni (60 stanovanj), pripravljeni za ponazoritev. Model je ocenjen z metodo najmanjših kvadratov.</p>
 </main>
 <script>
 {
@@ -91,7 +91,7 @@ const b0=(m,keys)=>m.c-keys.reduce((a,k,i)=>a+m.b[i]*(M[k]-(V[k].off||0)),0);
 const fmt=(x,d=0)=>x.toLocaleString('sl-SI',{minimumFractionDigits:d,maximumFractionDigits:d});
 const sse=(m,keys)=>rows.reduce((a,r)=>a+(r.y-predict(m,keys,r))**2,0);
 const SST=rows.reduce((a,r)=>a+(r.y-M.y)**2,0);
-const TXT={1:'<b>Ena</b> neodvisna spremenljivka: model je <b>premica</b>. Premikaj naklon in višino premice in opazuj vsoto kvadratov ostankov (rdeče črtice). OLS poišče premico, pri kateri je ta vsota najmanjša.',
+const TXT={1:'<b>Ena</b> neodvisna spremenljivka: model je <b>premica</b>. Premikaj naklon in višino premice in opazuj vsoto kvadratov ostankov (rdeče črtice). Metoda najmanjših kvadratov (angl. <i>ordinary least squares</i>, OLS) poišče premico, pri kateri je ta vsota najmanjša.',
 2:'<b>Dve</b> neodvisni spremenljivki: model je <b>ravnina</b> v prostoru. Vsak naklon pove, za koliko se cena spremeni, če se ta spremenljivka poveča za eno enoto, druga pa ostane enaka. Točke nad ravnino so rdeče, pod njo modre.',
 3:'<b>Tri</b> neodvisne spremenljivke: model je hiperravnina v štirih razsežnostih, ki je ne moremo narisati. Tretjo spremenljivko (leto gradnje) zato nastavljamo z drsnikom: ravnina se dviga in spušča, nakloni ostanejo enaki. Izrazite so točke stanovanj, zgrajenih blizu izbranega leta.',
 4:'<b>Več</b> neodvisnih spremenljivk: hiperravnine ne moremo narisati, zato model preverimo z grafom <b>napovedano proti dejanskemu</b>. Bliže ko so točke diagonali, boljši je model. Hišna številka s ceno nima zveze, R² pa se vseeno malo dvigne: zato pri več spremenljivkah beremo prilagojeni R².'};
@@ -101,8 +101,8 @@ function build(){const t=S.t,keys=keysOf(t);let h=`<div class="box"><p class="de
  if(t<3){const m=S.man[t];h+=`<div class="box"><h2>Nakloni modela (poskusi sam)</h2>`+
   keys.map((k,i)=>sl('b',i,`naklon: ${V[k].n}`,k=='P'?0:-25,k=='P'?5:5,k=='P'?0.05:0.1,m.b[i].toFixed(2),2)).join('')+
   sl('c','',`višina pri povprečju`,Math.round(M.y-90),Math.round(M.y+90),1,m.c.toFixed(0),0)+
-  `<div class="stat"><span>Vsota kvadratov ostankov</span><b id="sse"></b></div><div class="meter"><i id="ssem"></i></div><div class="stat" style="font-size:13px"><span>najmanjša možna (OLS)</span><b id="ssemin"></b></div>`+
-  `<button class="ols" id="olsb">Najboljše prileganje (OLS)</button></div>`}
+  `<div class="stat"><span>Vsota kvadratov ostankov</span><b id="sse"></b></div><div class="meter"><i id="ssem"></i></div><div class="stat" style="font-size:13px"><span>najmanjša možna</span><b id="ssemin"></b></div>`+
+  `<button class="ols" id="olsb">Najboljše prileganje (najmanjši kvadrati)</button></div>`}
  if(t==4)h+=`<div class="box"><h2>Spremenljivke v modelu</h2><div class="chk">${Object.keys(V).map(k=>`<label><input type="checkbox" data-use="${k}" ${S.more.includes(k)?'checked':''}>${V[k].n}</label>`).join('')}</div></div>`;
  h+=`<div class="box"><h2>Enačba modela</h2><div class="eq" id="eq"></div><div class="stat" style="margin-top:8px"><span>R² (delež pojasnjene razpršenosti)</span><b id="r2"></b></div><div class="meter g"><i id="r2m"></i></div>${t==4?'<div class="stat"><span>prilagojeni R²</span><b id="r2a"></b></div>':''}</div>`;
  h+=`<div class="box"><h2>${t==3?'Izberi leto gradnje in napovej ceno':'Napovej ceno za novo stanovanje'}</h2>`+
