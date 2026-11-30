@@ -45,6 +45,7 @@ input[type=range]{width:100%;accent-color:var(--mint);height:28px}
 .chk{display:flex;flex-wrap:wrap;gap:6px 14px}
 .chk label{display:flex;align-items:center;gap:6px;min-height:36px;font-size:15px;cursor:pointer}
 .chk input{width:20px;height:20px;accent-color:var(--mint)}
+.sel{display:flex;align-items:center;gap:10px;margin-top:10px;font-size:15px}.sel select{font:16px Lato,sans-serif;min-height:40px;padding:0 10px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
 .note{font-size:13px;color:var(--mut);margin:14px 0 0}
 @media(max-width:860px){.main{grid-template-columns:minmax(0,1fr)}.fig{min-height:400px}}
 @media(max-width:420px){.row{grid-template-columns:7.5em minmax(0,1fr) 3.8em}}
@@ -82,7 +83,7 @@ function ols(keys){const p=keys.length+1,A=Array.from({length:p},()=>Array(p+1).
  for(let c=0;c<p;c++){let m=c;for(let q=c+1;q<p;q++)if(Math.abs(A[q][c])>Math.abs(A[m][c]))m=q;[A[c],A[m]]=[A[m],A[c]];
   for(let q=0;q<p;q++)if(q!==c){const f=A[q][c]/A[c][c];for(let j=c;j<=p;j++)A[q][j]-=f*A[c][j]}}
  const s=A.map((a,i)=>a[p]/a[i]);return{c:s[0],b:s.slice(1)}} // c = height at the mean point
-const S={t:1,yaw:0.95,pitch:0.55,x:{P:70,D:3,L:1975,N:2,B:1,G:0,H:40},more:['P','D','L','N','B'],man:{1:null,2:null}};
+const S={t:1,yaw:0.95,pitch:0.55,x:{P:70,D:3,L:1975,N:2,B:1,G:0,H:40},more:['P','D','L','N','B'],col:'B',man:{1:null,2:null}};
 const keysOf=t=>t==1?['P']:t==2?['P','D']:t==3?['P','D','L']:Object.keys(V).filter(k=>S.more.includes(k));
 const resetMan=t=>{const o=ols(keysOf(t));S.man[t]={c:o.c,b:o.b.slice()}};resetMan(1);resetMan(2);
 const model=()=>S.t<3?S.man[S.t]:ols(keysOf(S.t));
@@ -103,7 +104,7 @@ function build(){const t=S.t,keys=keysOf(t);let h=`<div class="box"><p class="de
   sl('c','',`višina pri povprečju`,Math.round(M.y-90),Math.round(M.y+90),1,m.c.toFixed(0),0)+
   `<div class="stat"><span>Vsota kvadratov ostankov</span><b id="sse"></b></div><div class="meter"><i id="ssem"></i></div><div class="stat" style="font-size:13px"><span>najmanjša možna</span><b id="ssemin"></b></div>`+
   `<button class="ols" id="olsb">Najboljše prileganje</button></div>`}
- if(t==4)h+=`<div class="box"><h2>Spremenljivke v modelu</h2><div class="chk">${Object.keys(V).map(k=>`<label><input type="checkbox" data-use="${k}" ${S.more.includes(k)?'checked':''}>${V[k].n}</label>`).join('')}</div></div>`;
+ if(t==4)h+=`<div class="box"><h2>Spremenljivke v modelu</h2><div class="chk">${Object.keys(V).map(k=>`<label><input type="checkbox" data-use="${k}" ${S.more.includes(k)?'checked':''}>${V[k].n}</label>`).join('')}</div><div class="sel"><label for="colsel">Obarvaj točke po</label><select id="colsel">${[['','nič'],['B','balkon'],['G','parkirno mesto']].map(([k,n])=>`<option value="${k}" ${S.col==k?'selected':''}>${n}</option>`).join('')}</select></div></div>`;
  h+=`<div class="box"><h2>Enačba modela</h2><div class="eq" id="eq"></div><div class="stat" style="margin-top:8px"><span>R² (delež pojasnjene razpršenosti)</span><b id="r2"></b></div><div class="meter g"><i id="r2m"></i></div>${t==4?'<div class="stat"><span>prilagojeni R²</span><b id="r2a"></b></div>':''}</div>`;
  h+=`<div class="box"><h2>${t==3?'Izberi leto gradnje in napovej ceno':'Napovej ceno za novo stanovanje'}</h2>`+
   (t==3?['L','P','D']:keys).map(k=>sl('x',k,V[k].n+(V[k].u&&V[k].u!='0/1'?` [${V[k].u}]`:''),V[k].min,V[k].max,V[k].st,S.x[k],V[k].d)).join('')+
@@ -122,7 +123,7 @@ function refresh(){const t=S.t,keys=keysOf(t),m=model(),r2=1-sse(m,keys)/SST;
 side.addEventListener('input',e=>{const d=e.target.dataset,t=S.t,v=+e.target.value;
  if(d.b!==undefined)S.man[t].b[+d.b]=v;else if(d.c!==undefined)S.man[t].c=v;else if(d.x)S.x[d.x]=v;else return;
  const o=document.getElementById('o'+e.target.id);if(o)o.textContent=fmt(v,d.b!==undefined?2:d.x?V[d.x].d:0);refresh()});
-side.addEventListener('change',e=>{const k=e.target.dataset.use;if(!k)return;S.more=e.target.checked?[...S.more,k]:S.more.filter(q=>q!==k);build()});
+side.addEventListener('change',e=>{if(e.target.id=='colsel'){S.col=e.target.value;draw();return}const k=e.target.dataset.use;if(!k)return;S.more=e.target.checked?[...S.more,k]:S.more.filter(q=>q!==k);build()});
 side.addEventListener('click',e=>{if(e.target.id=='olsb'){resetMan(S.t);build()}});
 document.querySelector('.tabs').addEventListener('click',e=>{const t=e.target.closest('button');if(t){S.t=+t.dataset.t;build()}});
 const dark=()=>{const a=document.documentElement.dataset.theme;return a?a=='dark':matchMedia('(prefers-color-scheme: dark)').matches};
@@ -148,8 +149,10 @@ function draw2D(g,W,H){const m=S.man[1],k=['P'],{X,Y}=axes2D(g,W,H,[25,125],[30,
 function drawPA(g,W,H){const keys=keysOf(4),m=model(),{X,Y}=axes2D(g,W,H,YR,(()=>{const a=[];for(let v=YR[0];v<=YR[1];v+=100)a.push(v);return a})(),'dejanska cena [tisoč €]','napovedana cena [tisoč €]',50);
  g.strokeStyle=C.mut;g.setLineDash([6,5]);g.lineWidth=1.5;g.beginPath();g.moveTo(X(YR[0]),Y(YR[0]));g.lineTo(X(YR[1]),Y(YR[1]));g.stroke();g.setLineDash([]);
  g.fillStyle=C.mut;g.textAlign='right';g.textBaseline='bottom';g.fillText('popolna napoved',X(YR[1])-6,Y(YR[1])+22);
- g.lineWidth=1.5;for(const r of rows){const p=predict(m,keys,r);g.strokeStyle=C.coral;g.globalAlpha=.5;g.beginPath();g.moveTo(X(r.y),Y(p));g.lineTo(X(r.y),Y(r.y));g.stroke()}g.globalAlpha=1;
- for(const r of rows)dot(g,X(r.y),Y(predict(m,keys,r)),4.5,C.mint)}
+ const cb=S.col,LB={B:['z balkonom','brez balkona'],G:['s parkirnim mestom','brez parkirnega mesta']};
+ g.lineWidth=1.5;for(const r of rows){const p=predict(m,keys,r);g.strokeStyle=cb?C.mut:C.coral;g.globalAlpha=cb?.3:.5;g.beginPath();g.moveTo(X(r.y),Y(p));g.lineTo(X(r.y),Y(r.y));g.stroke()}g.globalAlpha=1;
+ for(const r of rows)dot(g,X(r.y),Y(predict(m,keys,r)),5,cb?(r[cb]?C.coral:C.navy):C.mint);
+ if(cb){g.font='700 13px Lato,sans-serif';g.textAlign='left';g.textBaseline='middle';[[C.coral,LB[cb][0]],[C.navy,LB[cb][1]]].forEach(([c,t],i)=>{dot(g,80,30+i*22,5,c);g.fillStyle=c;g.fillText(t,92,30+i*22)});g.font='13px Lato,sans-serif'}}
 function draw3D(g,W,H){const t=S.t,keys=keysOf(t),m=model(),cyw=Math.cos(S.yaw),syw=Math.sin(S.yaw),cp=Math.cos(S.pitch),sp=Math.sin(S.pitch),wf=.85,sc=Math.min(W*(W<600?.25:.3),H*.4/(wf*cp+1.42*sp)),cx=W*.5,cy=H*.47;
  const nu=P=>(P-30)/90*2-1,nv=D=>(D-.5)/9.5*2-1,nw=y=>(y-YR[0])/(YR[1]-YR[0])*2-1;
  const pr=(u,v,w)=>{const X=u*cyw-v*syw,Z=u*syw+v*cyw;return{x:cx+sc*X,y:cy-sc*(wf*w*cp+Z*sp),d:Z*cp-w*sp}};
