@@ -135,12 +135,16 @@ function axes2D(g,W,H,xr,xt,xl,yl,yt){const m={l:62,r:18,t:18,b:50},X=x=>m.l+(x-
  g.textAlign='center';g.textBaseline='top';for(const x of xt)g.fillText(fmt(x),X(x),H-m.b+6);
  g.fillText(xl,(m.l+W-m.r)/2,H-m.b+26);g.save();g.translate(16,(m.t+H-m.b)/2);g.rotate(-Math.PI/2);g.textBaseline='middle';g.fillText(yl,0,0);g.restore();return{X,Y}}
 function dot(g,x,y,r,fill,a=1){g.globalAlpha=a;g.beginPath();g.arc(x,y,r,0,7);g.fillStyle=fill;g.fill();g.strokeStyle=C.pt;g.lineWidth=1.2;g.stroke();g.globalAlpha=1}
-function marker(g,x,y,label){g.beginPath();g.arc(x,y,8,0,7);g.strokeStyle=C.ink;g.lineWidth=2.5;g.stroke();g.font='700 14px Lato,sans-serif';g.fillStyle=C.ink;g.textAlign='left';g.textBaseline='bottom';g.strokeStyle=C.pt;g.lineWidth=4;g.lineJoin='round';g.strokeText(label,x+11,y-6);g.fillText(label,x+11,y-6);g.font='13px Lato,sans-serif'}
+function marker(g,x,y,label){const W=fig.clientWidth;g.beginPath();g.arc(x,y,8,0,7);g.strokeStyle=C.ink;g.lineWidth=2.5;g.stroke();
+ g.font='700 14px Lato,sans-serif';const tw=g.measureText(label).width+20,th=28;let bx=x-tw-46,by=y-th-46;if(bx<70)bx=x+46;if(bx+tw>W-8)bx=W-8-tw;if(by<8)by=y+46;
+ const cx=bx+tw/2,cy=by+th/2,d=Math.hypot(cx-x,cy-y);g.strokeStyle=C.ink;g.lineWidth=1.2;g.beginPath();g.moveTo(x+(cx-x)/d*9,y+(cy-y)/d*9);g.lineTo(cx,cy);g.stroke();
+ g.fillStyle=C.pt;g.beginPath();g.roundRect?g.roundRect(bx,by,tw,th,6):g.rect(bx,by,tw,th);g.fill();g.stroke();
+ g.fillStyle=C.ink;g.textAlign='center';g.textBaseline='middle';g.fillText(label,cx,cy+1);g.font='13px Lato,sans-serif'}
 function draw2D(g,W,H){const m=S.man[1],k=['P'],{X,Y}=axes2D(g,W,H,[25,125],[30,60,90,120],'površina [m²]','cena [tisoč €]',50);
  g.lineWidth=1.5;for(const r of rows){const p=predict(m,k,r);g.strokeStyle=C.coral;g.globalAlpha=.6;g.beginPath();g.moveTo(X(r.P),Y(r.y));g.lineTo(X(r.P),Y(p));g.stroke()}g.globalAlpha=1;
  g.strokeStyle=C.mint;g.lineWidth=3.5;g.beginPath();g.moveTo(X(25),Y(predict(m,k,{P:25})));g.lineTo(X(125),Y(predict(m,k,{P:125})));g.stroke();
  for(const r of rows)dot(g,X(r.P),Y(r.y),4.5,C.navy);
- const px=S.x.P,py=predict(m,k,S.x);g.setLineDash([4,4]);g.strokeStyle=C.ink;g.lineWidth=1.2;g.beginPath();g.moveTo(X(px),Y(YR[0]));g.lineTo(X(px),Y(py));g.stroke();g.setLineDash([]);marker(g,X(px),Y(py),'napoved')}
+ const px=S.x.P,py=predict(m,k,S.x);g.setLineDash([4,4]);g.strokeStyle=C.ink;g.lineWidth=1.2;g.beginPath();g.moveTo(X(px),Y(YR[0]));g.lineTo(X(px),Y(py));g.stroke();g.setLineDash([]);marker(g,X(px),Y(py),`napoved: ${fmt(py)}`)}
 function drawPA(g,W,H){const keys=keysOf(4),m=model(),{X,Y}=axes2D(g,W,H,YR,(()=>{const a=[];for(let v=YR[0];v<=YR[1];v+=100)a.push(v);return a})(),'dejanska cena [tisoč €]','napovedana cena [tisoč €]',50);
  g.strokeStyle=C.mut;g.setLineDash([6,5]);g.lineWidth=1.5;g.beginPath();g.moveTo(X(YR[0]),Y(YR[0]));g.lineTo(X(YR[1]),Y(YR[1]));g.stroke();g.setLineDash([]);
  g.fillStyle=C.mut;g.textAlign='right';g.textBaseline='bottom';g.fillText('popolna napoved',X(YR[1])-6,Y(YR[1])+22);
@@ -166,7 +170,7 @@ function draw3D(g,W,H){const t=S.t,keys=keysOf(t),m=model(),cyw=Math.cos(S.yaw),
  items.sort((p,q)=>q.d-p.d);
  for(const it of items){if(!it.k){g.globalAlpha=.5;g.fillStyle=it.col;g.beginPath();it.c.forEach((p,i)=>i?g.lineTo(p.x,p.y):g.moveTo(p.x,p.y));g.closePath();g.fill();g.globalAlpha=.35;g.strokeStyle='#fff';g.lineWidth=.6;g.stroke();g.globalAlpha=1}
   else{g.globalAlpha=it.al*.8;g.strokeStyle=C.mut;g.lineWidth=1.2;L(it.a,it.b);g.globalAlpha=1;dot(g,it.a.x,it.a.y,4.5,it.up?C.coral:C.navy,it.al)}}
- const u=nu(S.x.P),v=nv(S.x.D),yp=f(S.x.P,S.x.D),top=pr(u,v,nw(yp));g.setLineDash([4,4]);g.strokeStyle=C.ink;g.lineWidth=1.2;L(pr(u,v,-1),top);g.setLineDash([]);marker(g,top.x,top.y,'napoved');
+ const u=nu(S.x.P),v=nv(S.x.D),yp=f(S.x.P,S.x.D),top=pr(u,v,nw(yp));g.setLineDash([4,4]);g.strokeStyle=C.ink;g.lineWidth=1.2;L(pr(u,v,-1),top);g.setLineDash([]);marker(g,top.x,top.y,`napoved: ${fmt(yp)}`);
  if(t==3){g.font='700 15px Lato,sans-serif';g.fillStyle=C.ink;g.textAlign='left';g.textBaseline='top';g.fillText(`ravnina za leto gradnje ${S.x.L}`,14,12);g.font='13px Lato,sans-serif'}}
 let drag=null;cv.addEventListener('pointerdown',e=>{if(S.t==2||S.t==3){drag={x:e.clientX,y:e.clientY};cv.setPointerCapture(e.pointerId)}});
 cv.addEventListener('pointermove',e=>{if(!drag)return;S.yaw+=(e.clientX-drag.x)*.01;S.pitch=Math.min(1.2,Math.max(.05,S.pitch+(e.clientY-drag.y)*.006));drag={x:e.clientX,y:e.clientY};draw()});
