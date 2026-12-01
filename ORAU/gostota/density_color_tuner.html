@@ -67,12 +67,12 @@
     <div id="map"></div>
     <div class="panel">
       <div class="section">
-        <h3>Class breaks (people per 100 m cell)</h3>
+        <h3>Pragovi razredov (ljudi na celico 100 × 100 m)</h3>
         <div class="presets">
-          <button type="button" data-preset="file">File defaults</button>
-          <button type="button" data-preset="quantile">Quantiles</button>
-          <button type="button" data-preset="equal">Equal interval</button>
-          <button type="button" data-preset="geometric">Geometric</button>
+          <button type="button" data-preset="file">Privzeti pragovi</button>
+          <button type="button" data-preset="quantile">Kvantili</button>
+          <button type="button" data-preset="equal">Enaki intervali</button>
+          <button type="button" data-preset="geometric">Geometrični pragovi</button>
         </div>
         <div class="hint" id="presetNote" style="margin:-6px 0 12px"></div>
         <div id="classes"></div>
@@ -162,11 +162,14 @@ function init() {
   // Equal interval and geometric are scaled to p99, not the maximum: anchoring on
   // the true max puts ~95% of cells in one class. The top class is open-ended in
   // every preset, so it is always wider than the rest.
-  document.getElementById('presetNote').innerHTML =
-    `Equal interval and geometric are scaled to the 99th percentile ` +
-    `(${Math.round(quantile(0.99))}), not the maximum (${values[values.length - 1]}). ` +
-    `Quantiles uses the data directly. In all of them the top class is open-ended, ` +
-    `so it spans a wider range than the others.`;
+  {const p99=Math.round(quantile(0.99)), lo=Math.max(1,quantile(0.05)), mx=values[values.length-1];
+   const step=Math.round(p99/6), ratio=Math.pow(p99/lo,1/6).toFixed(1).replace('.',',');
+   document.getElementById('presetNote').innerHTML =
+    `<p style="margin:0 0 4px">Privzeti pragovi: razrede oblikujemo na vnaprej izbranih pragovih gostote prebivalstva v celicah: 10, 30, 80, 140 in 350 ljudi na celico, enako kot v orodju GRID.</p>` +
+    `<p style="margin:0 0 4px">Kvantili: razrede oblikujemo glede na število celic: v vsakem razredu je enako število celic.</p>` +
+    `<p style="margin:0 0 4px">Enaki intervali: razrede oblikujemo glede na gostoto prebivalstva v celicah: vsak razred je enako širok (tu +${step} ljudi na celico).</p>` +
+    `<p style="margin:0 0 4px">Geometrični pragovi: razrede oblikujemo glede na gostoto prebivalstva v celicah: vsak prag je nekajkrat večji od prejšnjega (tu ×${ratio}), zato so spodnji razredi ožji.</p>` +
+    `<p style="margin:6px 0 0;font-style:italic">Enaki intervali in geometrični pragovi segajo do 99. percentila (${p99} ljudi na celico), ne do največje vrednosti (${mx}). Najvišji razred je odprt navzgor.</p>`;}
 
   map = L.map('map').setView([46.05, 14.51], 11);
   // Same keyed CartoDB basemap as GRID_OD-routes-LJ_BCN.html
