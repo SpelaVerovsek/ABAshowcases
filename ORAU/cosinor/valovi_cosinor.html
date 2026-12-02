@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="sl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Cosinor: valovi dnevnega ritma</title>
+<title>Cosinor: cikli dnevnega ritma</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Lato:wght@400;700;900&display=swap" rel="stylesheet">
 <style>
@@ -29,20 +29,20 @@ header p{margin:0;max-width:75ch;color:var(--mut)}
 button{font:700 15px Lato,sans-serif;min-height:40px;padding:0 14px;border-radius:8px;border:0;background:var(--ink);color:#fff;cursor:pointer;margin:6px 6px 0 0}
 @media(max-width:860px){.main{grid-template-columns:minmax(0,1fr)}}
 </style></head><body>
-<header class="band"><h1>Cosinor: valovi dnevnega ritma</h1>
-<p>Model ima eno samo neodvisno spremenljivko, uro dneva. Krivuljo sestavimo iz več valov s periodami 24, 12, 8 … ur (harmoniki). Vključi ali izključi posamezne valove: zgoraj vidiš vsak val posebej, spodaj njihov seštevek, prilegan podatkom po metodi najmanjših kvadratov.</p></header>
+<header class="band"><h1>Cosinor: cikli dnevnega ritma</h1>
+<p>Model ima eno samo neodvisno spremenljivko, uro dneva. Krivuljo sestavimo iz več ciklov s periodami 24, 12, 8 … ur (strokovno: harmoniki). Vključi ali izključi posamezne cikle: zgoraj vidiš vsak cikel posebej, spodaj njihov seštevek, prilegan podatkom po metodi najmanjših kvadratov.</p></header>
 <main class="band"><div class="main">
 <div class="figs">
-<div class="fig"><h2>Posamezni valovi (odmik od povprečne ravni)</h2><canvas id="cw"></canvas></div>
-<div class="fig big"><h2>Seštevek valov in podatki</h2><canvas id="cs"></canvas></div>
+<div class="fig"><h2>Posamezni cikli (odmik od povprečne ravni)</h2><canvas id="cw"></canvas></div>
+<div class="fig big"><h2>Seštevek ciklov in podatki</h2><canvas id="cs"></canvas></div>
 </div>
 <div class="side">
-<div class="box"><h2>Valovi v modelu</h2><div class="chk" id="chk"></div>
+<div class="box"><h2>Cikli v modelu</h2><div class="chk" id="chk"></div>
 <button id="b1">samo 24 h</button><button id="b3">24 + 12 + 8 h</button></div>
 <div class="box"><h2>Kako dobro se model prilega</h2><div class="big" id="r2">R² = 0</div>
 <div class="stat"><span>število parametrov</span><b id="np">0</b></div></div>
-<div class="box"><p class="note">Vsak val ima dva parametra: višino (amplitudo) in čas vrha. Skupaj s povprečno ravnjo ima model z enim valom 3 parametre, s tremi valovi 7.</p>
-<p class="note" style="margin-top:8px">Z vsakim dodanim valom R² na istih podatkih zraste. Pri štirih ali petih valovih pa krivulja začne slediti posameznim pikam (prekomerno prilagajanje).</p>
+<div class="box"><p class="note">Vsak cikel ima dva parametra: višino (amplitudo) in čas vrha. Skupaj s povprečno ravnjo ima model z enim ciklom 3 parametre, s tremi cikli 7.</p>
+<p class="note" style="margin-top:8px">Z vsakim dodanim ciklom R² na istih podatkih zraste. Pri štirih ali petih ciklih pa krivulja začne slediti posameznim pikam (prekomerno prilagajanje).</p>
 <p class="note" style="margin-top:8px">Podatki: urna povprečja indeksa potovalnega časa (TTI), Ljubljana, delavniki, povprečje devetih poti, 3. 5.–9. 6. 2026.</p></div>
 </div></div></main>
 <script>
@@ -50,7 +50,7 @@ const D={"t": [0.28, 1.32, 2.26, 3.27, 4.49, 5.49, 6.5, 7.5, 8.49, 9.48, 10.49, 
 const H=[{p:24,c:'#1f3a4d'},{p:12,c:'#0e8f88'},{p:8,c:'#d9a21e'},{p:6,c:'#8a6bb8'},{p:4.8,c:'#9a9a9a'}];
 const on=[true,true,true,false,false];
 const chk=document.getElementById('chk');
-H.forEach((h,i)=>{const l=document.createElement('label');l.innerHTML=`<input type="checkbox" ${on[i]?'checked':''}><span class="sw" style="background:${h.c}"></span>${String(h.p).replace('.',',')} h <span style="color:var(--mut);font-size:14px">(${i+1}. harmonik, ${24/h.p===Math.round(24/h.p)?Math.round(24/h.p)+'× na dan':''})</span>`;l.querySelector('input').onchange=e=>{on[i]=e.target.checked;draw()};chk.appendChild(l)});
+H.forEach((h,i)=>{const l=document.createElement('label');l.innerHTML=`<input type="checkbox" ${on[i]?'checked':''}><span class="sw" style="background:${h.c}"></span>${String(h.p).replace('.',',')} h <span style="color:var(--mut);font-size:14px">(${['dnevni','poldnevni','osemurni','šesturni','4,8-urni'][i]} cikel, ${Math.round(24/h.p)}× na dan)</span>`;l.querySelector('input').onchange=e=>{on[i]=e.target.checked;draw()};chk.appendChild(l)});
 const setAll=a=>{a.forEach((v,i)=>on[i]=v);chk.querySelectorAll('input').forEach((x,i)=>x.checked=on[i]);draw()};
 document.getElementById('b1').onclick=()=>setAll([true,false,false,false,false]);
 document.getElementById('b3').onclick=()=>setAll([true,true,true,false,false]);
