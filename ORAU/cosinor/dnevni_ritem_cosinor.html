@@ -11,7 +11,7 @@ button:hover{background:#f2f2f2}
 .cap{font-size:13px;line-height:1.55;color:#333;max-width:1100px;margin-top:12px}
 .tabs{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 14px}.tabs button{font:600 14px Arial,sans-serif;border-radius:18px;padding:8px 16px}.tabs button[aria-selected=true]{background:#0e8f88;border-color:#0e8f88;color:#fff}.pane[hidden]{display:none}.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;align-items:start}.two figure{margin:0;border:1px solid #ddd;border-radius:8px;overflow:hidden}.two figcaption{font:600 14px Arial,sans-serif;color:#555;padding:10px 12px 0}.two img{width:100%;display:block}.txt{max-width:1100px;margin-top:14px;font-size:15px;line-height:1.55}.txt p{margin:0 0 10px}@media(max-width:800px){.two{grid-template-columns:minmax(0,1fr)}}
 </style></head><body><div class="wrap">
-<div class="tabs" role="tablist"><button role="tab" aria-selected="true" data-p="p1">Celotna slika</button><button role="tab" aria-selected="false" data-p="p2">Negotovost: suho ali dež</button></div>
+<div class="tabs" role="tablist"><button role="tab" aria-selected="true" data-p="p1">Celotna slika</button><button role="tab" aria-selected="false" data-p="p2">Dež: pas zaupanja</button></div>
 <div class="pane" id="p1">
 <div class="bar"><button id="bsvg">Download SVG</button><button id="bpng">Download PNG</button></div>
 <div class="fw"><svg id="fig" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 510.23622 564.094488" xmlns="http://www.w3.org/2000/svg" version="1.1">
@@ -15432,14 +15432,14 @@ Hours 00:00&ndash;04:00 are sparsely sampled and not interpreted.</p></div>
 </div>
 <div class="pane" id="p2" hidden>
 <div class="two">
-<figure><figcaption>Delavniki ob vsakem vremenu: model s tremi cikli in 95-odstotni interval zaupanja</figcaption><img src="suho_ci.png" alt="Urna povprečja indeksa potovalnega časa v Ljubljani ob delavnikih s cosinor modelom in ozkim pasom zaupanja"></figure>
-<figure><figcaption>Dež v Ljubljani: dodatni potovalni čas ob dežju</figcaption><img src="dez_ljubljana.png" alt="Sprememba indeksa potovalnega časa ob dežju po urah dneva, s širokim 95-odstotnim intervalom zaupanja in številom deževnih dni za vsako uro"></figure>
+<figure><figcaption>Prej: manj deževnih dni za posamezno uro</figcaption><img src="dez_ljubljana.png" alt="Dodatni potovalni čas ob dežju po urah, z zelo širokim 95-odstotnim pasom zaupanja; ponoči in zgodaj zjutraj je deževnih dni malo ali nič"></figure>
+<figure><figcaption>Zdaj: več deževnih dni za posamezno uro</figcaption><img src="dez_ljubljana_nov.png" alt="Dodatni potovalni čas ob dežju po urah, z ožjim 95-odstotnim pasom zaupanja; stolpci kažejo več deževnih dni za večino ur"></figure>
 </div>
 <div class="txt">
-<p><b>Isti model, različno veliko podatkov.</b> Levo je model s tremi cikli na vseh delavnikih: podatkov je veliko, zato je pas zaupanja razmeroma ozek. Desno je isti pristop uporabljen za razliko med deževnimi in suhimi urami: deževnih ur je malo, za posamezno uro le nekaj dni, zato je pas zaupanja veliko širši.</p>
-<p><b>Kje je pas najširši?</b> Stolpci spodaj na desni kažejo, koliko deževnih dni imamo za vsako uro. Kjer je deževnih dni malo ali nič (zgodaj zjutraj, sivo območje), je pas zelo širok: model tam skoraj ne ve, kaj se dogaja. Popoldne, ko je deževnih dni več, je pas ožji.</p>
-<p><b>Kaj se naučimo?</b> Interval zaupanja ni lastnost modela, ampak podatkov: manj podatkov in večja razpršenost pomenita širši interval. Ocena +13 % ob 16:12 je zato manj zanesljiva kot ocena dnevnega ritma ob suhem vremenu.</p>
-</div>
+<p><b>Kaj pokaže pas zaupanja?</b> Svetlo modri pas je 95-odstotni interval zaupanja za povprečno spremembo potovalnega časa ob dežju. Za vsako uro pove, v katerem razponu je verjetno prava vrednost. Izračunan je z bootstrapom: deževne in suhe dni večkrat naključno izžrebamo z vračanjem, vsakič znova prilegamo krivuljo, pas pa zajame srednjih 95 % teh krivulj.</p>
+<p><b>Zakaj je pas levo širši?</b> Stolpci spodaj kažejo, koliko deževnih dni imamo za vsako uro. Levo jih je manj (največ 5), zgodaj zjutraj ponekod nič, zato se krivulje iz posameznih žrebanj močno razlikujejo in pas je zelo širok. Desno je deževnih dni za večino ur več (do 6), zato je pas ožji.</p>
+<p><b>Kaj se spremeni pri oceni?</b> Dnevno nihanje ob dežju je levo ocenjeno na ×1,48 (95 % IZ 1,09–2,94), desno na ×1,33 (95 % IZ 1,01–1,84). Popoldanski vrh se premakne z +13 % ob 16:12 na +11 % ob 16:06. Nova ocena leži znotraj prejšnjega intervala, interval pa je precej ožji.</p>
+<p><b>Nauk:</b> interval zaupanja je lastnost podatkov, ne modela. Več podatkov pomeni ožji pas in zanesljivejšo oceno.</p>
 </div>
 </div>
 <script>
