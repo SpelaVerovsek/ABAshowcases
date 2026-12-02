@@ -9,7 +9,10 @@ button{font:13px Arial,sans-serif;padding:6px 12px;border:1px solid #bbb;backgro
 button:hover{background:#f2f2f2}
 .fw{overflow-x:auto} #fig{width:100%;min-width:700px;height:auto;display:block}
 .cap{font-size:13px;line-height:1.55;color:#333;max-width:1100px;margin-top:12px}
+.tabs{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 14px}.tabs button{font:600 14px Arial,sans-serif;border-radius:18px;padding:8px 16px}.tabs button[aria-selected=true]{background:#0e8f88;border-color:#0e8f88;color:#fff}.pane[hidden]{display:none}.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;align-items:start}.two figure{margin:0;border:1px solid #ddd;border-radius:8px;overflow:hidden}.two figcaption{font:600 14px Arial,sans-serif;color:#555;padding:10px 12px 0}.two img{width:100%;display:block}.txt{max-width:1100px;margin-top:14px;font-size:15px;line-height:1.55}.txt p{margin:0 0 10px}@media(max-width:800px){.two{grid-template-columns:minmax(0,1fr)}}
 </style></head><body><div class="wrap">
+<div class="tabs" role="tablist"><button role="tab" aria-selected="true" data-p="p1">Celotna slika</button><button role="tab" aria-selected="false" data-p="p2">Negotovost: suho ali dež</button></div>
+<div class="pane" id="p1">
 <div class="bar"><button id="bsvg">Download SVG</button><button id="bpng">Download PNG</button></div>
 <div class="fw"><svg id="fig" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 510.23622 564.094488" xmlns="http://www.w3.org/2000/svg" version="1.1">
  <defs>
@@ -15427,6 +15430,18 @@ resamples of days; daily swing, ratio of the wet to the dry amplitude; bars, rai
 Data, 3 May&ndash;9 June 2026, three car routing services pooled; Barcelona&rsquo;s holiday on 25 May counts as a weekend day.
 Hours 00:00&ndash;04:00 are sparsely sampled and not interpreted.</p></div>
 </div>
+<div class="pane" id="p2" hidden>
+<div class="two">
+<figure><figcaption>Delavniki ob vsakem vremenu: model s tremi cikli in 95-odstotni interval zaupanja</figcaption><img src="suho_ci.png" alt="Urna povprečja indeksa potovalnega časa v Ljubljani ob delavnikih s cosinor modelom in ozkim pasom zaupanja"></figure>
+<figure><figcaption>Dež v Ljubljani: dodatni potovalni čas ob dežju</figcaption><img src="dez_ljubljana.png" alt="Sprememba indeksa potovalnega časa ob dežju po urah dneva, s širokim 95-odstotnim intervalom zaupanja in številom deževnih dni za vsako uro"></figure>
+</div>
+<div class="txt">
+<p><b>Isti model, različno veliko podatkov.</b> Levo je model s tremi cikli na vseh delavnikih: podatkov je veliko, zato je pas zaupanja razmeroma ozek. Desno je isti pristop uporabljen za razliko med deževnimi in suhimi urami: deževnih ur je malo, za posamezno uro le nekaj dni, zato je pas zaupanja veliko širši.</p>
+<p><b>Kje je pas najširši?</b> Stolpci spodaj na desni kažejo, koliko deževnih dni imamo za vsako uro. Kjer je deževnih dni malo ali nič (zgodaj zjutraj, sivo območje), je pas zelo širok: model tam skoraj ne ve, kaj se dogaja. Popoldne, ko je deževnih dni več, je pas ožji.</p>
+<p><b>Kaj se naučimo?</b> Interval zaupanja ni lastnost modela, ampak podatkov: manj podatkov in večja razpršenost pomenita širši interval. Ocena +13 % ob 16:12 je zato manj zanesljiva kot ocena dnevnega ritma ob suhem vremenu.</p>
+</div>
+</div>
+</div>
 <script>
 const svg=document.getElementById('fig'), W=510.23622, H=564.094488;
 function svgText(){const c=svg.cloneNode(true);c.setAttribute('width',W+'pt');c.setAttribute('height',H+'pt');return new XMLSerializer().serializeToString(c)}
@@ -15436,4 +15451,5 @@ document.getElementById('bpng').onclick=()=>{const img=new Image(),s=300/72;img.
  c.width=Math.round(W*s);c.height=Math.round(H*s);const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);
  x.drawImage(img,0,0,c.width,c.height);c.toBlob(b=>dl(URL.createObjectURL(b),'fig5_rhythms_v49.png'))};
  img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svgText())};
+document.querySelectorAll('.tabs button').forEach(bt=>bt.onclick=()=>{document.querySelectorAll('.tabs button').forEach(x=>x.setAttribute('aria-selected',x===bt));document.querySelectorAll('.pane').forEach(pn=>pn.hidden=pn.id!==bt.dataset.p)});
 </script></body></html>
